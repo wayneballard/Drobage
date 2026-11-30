@@ -6,6 +6,8 @@ tracking, with periodic YOLO re-detection when tracking is active.
 
 Publishes annotated camera images, 2D object detections, depth frames,
 and garbage detection status.
+
+@author: wayneballard
 """
 
 from ultralytics import YOLO
