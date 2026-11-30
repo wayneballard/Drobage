@@ -7,6 +7,8 @@ through a serial connection using JSON messages.
 
 Supports configurable serial parameters, joint offsets and directions,
 command rate limiting, and change-based command transmission.
+
+@author: vyacheslav1911x
 """
 
 import rclpy
