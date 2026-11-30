@@ -1,3 +1,13 @@
+"""
+ROS 2 node for interfacing with the OAK-D Lite camera.
+
+Configures the DepthAI pipeline, acquires synchronized RGB and stereo
+disparity frames, calculates depth information, and publishes RGB images,
+depth images, and camera calibration data to ROS 2 topics.
+"""
+
+
+
 #!/usr/bin/env python3
 import depthai as dai
 import torch
@@ -169,9 +179,7 @@ class OakCameraNode(Node):
 
         self.cam_info.header.stamp = self.get_clock().now().to_msg() #rclpy.time.Time(seconds=depth_in.getTimestamp().total_seconds()).to_msg()
         self.cam_info.header.frame_id = "camera_optical_frame"
-###
 
-###
         self.publisher_rgb.publish(self.ros_image_rgb)
         self.publisher_depth.publish(self.ros_image_depth)
         self.publisher_depth_original.publish(self.ros_image_depth_original)
