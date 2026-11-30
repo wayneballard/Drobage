@@ -7,6 +7,8 @@ operations, gripper control, and motion planning through MoveIt.
 Computes inverse kinematics using multiple end-effector orientations,
 selects the valid solution closest to the current joint configuration,
 and executes joint-space trajectories through the MoveGroup action server.
+
+@author: vyacheslav1911x, wayneballard
 """
 
 
