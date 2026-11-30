@@ -1,3 +1,13 @@
+"""
+ROS 2 node for interfacing with the BNO08X IMU sensor.
+
+Reads accelerometer, gyroscope, magnetometer, and orientation data
+over I2C and publishes IMU measurements and magnetic field data
+to ROS 2 topics.
+"""
+
+
+
 # link to repository with bno085 driver for ros2
 # (can be useful in the future)
 # https://github.com/bnbhat/bno08x_ros2_driver
