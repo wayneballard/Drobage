@@ -71,25 +71,9 @@ class MoveToXYZServer(Node):
         self.full_stop = False
         self.counter = 0
 
-        # ============================================================
-        # Current robot joint state
-        #
-        # NEW:
-        # Used to choose the IK solution closest to the current
-        # physical configuration of the arm.
-        # ============================================================
-
         self.current_joint_state = None
 
-        # ============================================================
-        # Callback group
-        # ============================================================
-
         self.cb_group = ReentrantCallbackGroup()
-
-        # ============================================================
-        # Existing subscriptions
-        # ============================================================
 
         self.subscriber_object_coords = self.create_subscription(
             Point,
@@ -112,9 +96,6 @@ class MoveToXYZServer(Node):
             1
         )
 
-        # ============================================================
-        # NEW: Joint state subscription
-        # ============================================================
 
         self.subscriber_joint_states = self.create_subscription(
             JointState,
@@ -122,10 +103,6 @@ class MoveToXYZServer(Node):
             self.joint_state_callback,
             10
         )
-
-        # ============================================================
-        # Existing publisher
-        # ============================================================
 
         self.publisher_exec = self.create_publisher(
             Bool,
@@ -142,10 +119,6 @@ class MoveToXYZServer(Node):
             0.5,
             self.publisher_exec_timer
         )
-
-        # ============================================================
-        # MoveGroup action client
-        # ============================================================
 
         self.move_action_client = ActionClient(
             self,
@@ -164,10 +137,6 @@ class MoveToXYZServer(Node):
             'Connected to move_group'
         )
 
-        # ============================================================
-        # Gripper action client
-        # ============================================================
-
         self.gripper_client = ActionClient(
             self,
             GripperCommand,
@@ -185,19 +154,12 @@ class MoveToXYZServer(Node):
             'Connected to GripperCommand'
         )
 
-        # ============================================================
-        # IK service client
-        # ============================================================
-
         self.ik_client = self.create_client(
             GetPositionIK,
             'compute_ik',
             callback_group=self.cb_group
         )
 
-        # ============================================================
-        # Pick service
-        # ============================================================
 
         self.pick_srv = self.create_service(
             MoveToXYZ,
@@ -210,24 +172,16 @@ class MoveToXYZServer(Node):
             'Service /pick_sequential ready'
         )
 
-    # =================================================================
-    # CALLBACKS
-    # =================================================================
-
     def object_coords_callback(self, msg: Point):
-
         self.x = msg.x - 0.05
         self.y = -msg.y
         self.z = msg.z - 0.12
-
         print(self.x, self.y, self.z)
 
     def detection_callback(self, msg: Bool):
-
         self.detected = bool(msg.data)
 
     def stop_callback(self, msg):
-
         self.full_stop = msg.data
 
 
@@ -266,42 +220,16 @@ class MoveToXYZServer(Node):
             if index < len(msg.effort):
                 filtered_state.effort.append(msg.effort[index])
 
-#        if not filtered_state.name:
-#            self.get_logger().warning(
-#                'No RoArm M3 joints found in /joint_states. '
-#                'Cannot construct the arm IK seed.'
-#            )
-#            self.current_joint_state = None
-#            return
 
         self.current_joint_state = filtered_state
-#        self.current_joint_state = JointState()
 
-#        self.current_joint_state.header = msg.header
-
-#        self.current_joint_state.name = list(msg.name)
-#        self.current_joint_state.position = list(msg.position)
-#        self.current_joint_state.velocity = list(msg.velocity)
-#        self.current_joint_state.effort = list(msg.effort)
-
-    # =================================================================
-    # EXECUTION STATUS
-    # =================================================================
 
     def publisher_exec_timer(self):
-
         msg_exec = Bool()
-
         msg_exec.data = self.executing
-
         self.publisher_exec.publish(msg_exec)
-
-    # =================================================================
-    # CONTROL LOOP
-    # =================================================================
-
+        
     def control_loop(self):
-
         if self.full_stop:
             self.counter += 1
 
@@ -309,7 +237,6 @@ class MoveToXYZServer(Node):
             self.counter = 0
 
         if self.counter > 3 and self.detected:
-
             if (
                 self.executing is True
                 or self.x is None
@@ -323,17 +250,13 @@ class MoveToXYZServer(Node):
             req = MoveToXYZ.Request()
 
             if self.last_x is not None:
-
                 if (
                     self.last_x - 0.01 <= self.x <= self.last_x + 0.01
                     and
                     self.last_y - 0.005 <= self.y <= self.last_y + 0.005
                     and
-                    self.last_z - 0.002 <= self.z <= self.last_z + 0.002
-                ):
-
+                    self.last_z - 0.002 <= self.z <= self.last_z + 0.002):
                     self.executing = False
-
                     return
 
                 if not self.detected:
@@ -373,17 +296,10 @@ class MoveToXYZServer(Node):
     # =================================================================
 
     def done_callback(self, service_call_obj):
-
         try:
-
             result = service_call_obj.result()
-
         except Exception as e:
-
-            self.get_logger().error(
-                f"{e}"
-            )
-
+            self.get_logger().error(f"{e}")
         self.executing = False
 
     # =================================================================
@@ -393,7 +309,6 @@ class MoveToXYZServer(Node):
     def close_gripper(self):
 
         goal = GripperCommand.Goal()
-
         goal.command.position = 3.14
         goal.command.max_effort = 0.0
 
@@ -473,9 +388,6 @@ class MoveToXYZServer(Node):
 
         return True
 
-    # =================================================================
-    # SEQUENTIAL PICK
-    # =================================================================
 
     def handle_pick_sequential(self, request, response):
 
@@ -688,9 +600,6 @@ class MoveToXYZServer(Node):
 
         return response
 
-    # =================================================================
-    # IK SOLVER
-    # =================================================================
 
     def solve_ik(self, x, y, z):
 
@@ -776,10 +685,6 @@ class MoveToXYZServer(Node):
                 'Current joint state available for IK selection.'
             )
 
-        # ============================================================
-        # ANGULAR DISTANCE
-        # ============================================================
-
         def angular_distance(a, b):
 
             return abs(
@@ -789,9 +694,6 @@ class MoveToXYZServer(Node):
                 )
             )
 
-        # ============================================================
-        # CALCULATE DISTANCE FROM CURRENT ARM CONFIGURATION
-        # ============================================================
 
         def solution_distance(solution_joint_state):
 
@@ -864,10 +766,6 @@ class MoveToXYZServer(Node):
                 pdeg
             )
 
-            # --------------------------------------------------------
-            # Quaternion
-            # --------------------------------------------------------
-
             qw = math.cos(
                 pitch / 2
             )
@@ -879,10 +777,6 @@ class MoveToXYZServer(Node):
             )
 
             qz = 0.0
-
-            # --------------------------------------------------------
-            # IK request
-            # --------------------------------------------------------
 
             ik_request = GetPositionIK.Request()
 
@@ -911,14 +805,6 @@ class MoveToXYZServer(Node):
 
             ik_request.ik_request.avoid_collisions = True
 
-            # ========================================================
-            # NEW:
-            # Give MoveIt the current robot state as the IK seed.
-            #
-            # GetPositionIK expects a RobotState, not a JointState,
-            # so we construct RobotState here.
-            # ========================================================
-
             if current_joint_state is not None:
 
                 robot_state = RobotState()
@@ -930,10 +816,6 @@ class MoveToXYZServer(Node):
                 ik_request.ik_request.robot_state = (
                     robot_state
                 )
-
-            # --------------------------------------------------------
-            # Call IK
-            # --------------------------------------------------------
 
             self.get_logger().info(
                 f'Trying IK pitch={pdeg}°'
@@ -951,10 +833,6 @@ class MoveToXYZServer(Node):
 
             event.wait()
 
-            # --------------------------------------------------------
-            # Retrieve result
-            # --------------------------------------------------------
-
             try:
 
                 result = future.result()
@@ -970,10 +848,6 @@ class MoveToXYZServer(Node):
 
             last_result = result
 
-            # --------------------------------------------------------
-            # Check result
-            # --------------------------------------------------------
-
             if result.error_code.val != 1:
 
                 self.get_logger().warn(
@@ -981,10 +855,6 @@ class MoveToXYZServer(Node):
                 )
 
                 continue
-
-            # ========================================================
-            # VALID SOLUTION
-            # ========================================================
 
             names = list(
                 result.solution.joint_state.name
@@ -994,9 +864,6 @@ class MoveToXYZServer(Node):
                 result.solution.joint_state.position
             )
 
-            # --------------------------------------------------------
-            # Override base joint with your original base angle.
-            # --------------------------------------------------------
 
             try:
 
@@ -1019,10 +886,6 @@ class MoveToXYZServer(Node):
                 positions
             )
 
-            # --------------------------------------------------------
-            # Calculate distance from current configuration.
-            # --------------------------------------------------------
-
             distance = solution_distance(
                 result.solution.joint_state
             )
@@ -1034,9 +897,6 @@ class MoveToXYZServer(Node):
                 f'joint_distance={distance:.5f}'
             )
 
-            # --------------------------------------------------------
-            # Store candidate.
-            # --------------------------------------------------------
 
             valid_solutions.append(
                 (
@@ -1046,9 +906,6 @@ class MoveToXYZServer(Node):
                 )
             )
 
-        # ============================================================
-        # NO VALID SOLUTIONS
-        # ============================================================
 
         if not valid_solutions:
 
@@ -1059,9 +916,6 @@ class MoveToXYZServer(Node):
 
             return last_result
 
-        # ============================================================
-        # SELECT BEST SOLUTION
-        # ============================================================
 
         if current_joint_state is not None:
 
@@ -1086,9 +940,6 @@ class MoveToXYZServer(Node):
         best_pitch = valid_solutions[0][1]
         best_result = valid_solutions[0][2]
 
-        # ============================================================
-        # LOG SELECTED SOLUTION
-        # ============================================================
 
         self.get_logger().info(
             '================================================'
@@ -1145,9 +996,6 @@ class MoveToXYZServer(Node):
             f'z={request.z}'
         )
 
-        # ============================================================
-        # Solve IK
-        # ============================================================
 
         ik_result = self.solve_ik(
             request.x,
@@ -1184,10 +1032,6 @@ class MoveToXYZServer(Node):
 
             return response
 
-        # ============================================================
-        # Extract IK solution
-        # ============================================================
-
         joint_names = (
             ik_result.solution.joint_state.name
         )
@@ -1200,10 +1044,6 @@ class MoveToXYZServer(Node):
             f'IK solution: '
             f'{list(zip(joint_names, joint_positions))}'
         )
-
-        # ============================================================
-        # MoveGroup goal
-        # ============================================================
 
         goal = MoveGroup.Goal()
 
@@ -1218,10 +1058,6 @@ class MoveToXYZServer(Node):
         goal.request.max_velocity_scaling_factor = 1.0
 
         goal.request.max_acceleration_scaling_factor = 1.0
-
-        # ============================================================
-        # Joint constraints
-        # ============================================================
 
         constraints = Constraints()
 
@@ -1257,9 +1093,6 @@ class MoveToXYZServer(Node):
             constraints
         )
 
-        # ============================================================
-        # Planning options
-        # ============================================================
 
         goal.planning_options.plan_only = False
 
@@ -1267,9 +1100,6 @@ class MoveToXYZServer(Node):
 
         goal.planning_options.replan_attempts = 3
 
-        # ============================================================
-        # Send MoveGroup goal
-        # ============================================================
 
         event = threading.Event()
 
@@ -1303,9 +1133,6 @@ class MoveToXYZServer(Node):
             'Goal accepted, executing...'
         )
 
-        # ============================================================
-        # Wait for result
-        # ============================================================
 
         event = threading.Event()
 
@@ -1322,10 +1149,6 @@ class MoveToXYZServer(Node):
         result = (
             result_future.result().result
         )
-
-        # ============================================================
-        # Check result
-        # ============================================================
 
         if result.error_code.val == 1:
 
@@ -1357,10 +1180,6 @@ class MoveToXYZServer(Node):
 
         return response
 
-
-# =====================================================================
-# MAIN
-# =====================================================================
 
 def main(args=None):
 
