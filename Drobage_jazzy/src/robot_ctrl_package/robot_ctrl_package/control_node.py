@@ -1,3 +1,14 @@
+"""
+ROS 2 node for controlling the mobile robot using PI controllers.
+
+Implements forward-distance and lateral-error control, object-centering
+logic, and a state machine for robot movement, stopping, and exploration.
+
+Subscribes to perception and manipulation status topics and publishes
+velocity commands, navigation control signals, and detection status.
+"""
+
+
 import rclpy
 import time
 import requests
