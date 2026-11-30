@@ -4,6 +4,7 @@ ROS 2 node for interfacing with the BNO08X IMU sensor.
 Reads accelerometer, gyroscope, magnetometer, and orientation data
 over I2C and publishes IMU measurements and magnetic field data
 to ROS 2 topics.
+@author: anka335, wayneballard
 """
 
 
