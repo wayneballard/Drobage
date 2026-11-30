@@ -11,13 +11,6 @@ from geometry_msgs.msg import Point
 from std_msgs.msg import Float32, Int16, Bool, Float32MultiArray
 from message_filters import Subscriber, ApproximateTimeSynchronizer
 from filterpy.kalman import KalmanFilter
-#x - state vector
-#z - measurement vector
-#F - state transition matrix
-#H - observation matrix
-#R - measurement noise covariance
-#Q - process noise covariance
-#P - error covariance
 
 class KalmanBox:
     class Forward:
