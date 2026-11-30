@@ -17,8 +17,8 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
- * @upd: binning was added to original driver in order to avoid conflicts between slam_toolbox and actual driver when they 
- *       dont agree on expected vs received readings.
+ * @upd: binning was added to original driver in order to avoid conflicts between slam_toolbox
+ *       and actual driver when they dont agree on expected vs received readings.
  */
 
 #include "ros2_api.h"
