@@ -1,3 +1,14 @@
+"""
+ROS 2 driver for interfacing with the RoArm M3 robotic arm.
+
+Subscribes to joint states, converts URDF joint angles from radians
+to degrees, and sends corresponding servo commands to the arm
+through a serial connection using JSON messages.
+
+Supports configurable serial parameters, joint offsets and directions,
+command rate limiting, and change-based command transmission.
+"""
+
 import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import JointState
