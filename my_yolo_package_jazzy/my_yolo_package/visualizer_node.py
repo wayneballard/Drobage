@@ -7,6 +7,8 @@ publishes detection, position, and measurement recovery information.
 
 Subscribes to camera images, depth frames, detections, and execution status.
 Publishes object coordinates, forward distance, lateral error, and detection status.
+
+@author: wayneballard
 """
 
 import cv2
@@ -238,30 +240,21 @@ class Visualizer(Node):
                 if self.recovery or self.detected:
                     self.measurement_invalid = False
                 if self.distance_predicted is not None and not self.recovery:
-                    print("KALMAN CALCULATED")
                     difference = abs(self.distance_predicted - self.last_valid_distance)
                     distance_out = self.last_valid_distance - difference
           
 
             if not self.measurement_invalid:
                 if self.detected: 
-                    print("DETECTED")
                     distance_out = self.distance_m
                     self.last_valid_distance = self.distance_m
                 elif not self.detected:
-                    print("ACTUAL KALMAN")
                     distance_out = self.distance_predicted
 
             self.prev_distance = self.distance_m     
-            print(f"SPIKE: {self.disparity_spike}")
-            print(f"MEASUREMENT INVALID: {self.measurement_invalid}")
-            print(f"RECOVERY: {self.recovery}")
-            print(f"LAST VALID DISTANCE: {self.last_valid_distance}")
-            print(f"DISTANCE: {distance_out}")
             msg.data = round(distance_out, 2)
             msg_invalid.data = self.measurement_invalid
             msg_recovery.data = self.recovery
-            print(msg)
             self.publisher_frwd_dist.publish(msg)
             self.publisher_meas_invalid.publish(msg_invalid)
             self.publisher_recovery.publish(msg_recovery)  
@@ -280,8 +273,6 @@ class Visualizer(Node):
         self.distance_predicted = self.tracker.get_distance()
         if np.isnan(self.distance_predicted):
             self.distance_predicted = self.last_valid_distance
-        print(f"PREDICTED: {self.distance_predicted}")
-        print(f"ACTUAL: {self.distance_m}")
 
            
     def side_tracking_loop(self):
@@ -292,8 +283,7 @@ class Visualizer(Node):
         if self.detected:
             self.side_tracker.update(self.error_x)
         self.side_tracker.predict()
-        self.error_predicted = self.side_tracker.get_side_error()
-        print(f"SIDE ERROR PREDICTED:{self.error_predicted}")   
+        self.error_predicted = self.side_tracker.get_side_error()  
 
     def side_error_callback(self):
         msg = Int16()
