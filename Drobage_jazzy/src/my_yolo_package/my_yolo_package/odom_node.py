@@ -1,3 +1,11 @@
+"""
+ROS 2 node for publishing merged odometry data.
+
+Subscribes to the merged odometry topic, updates the child frame ID
+to "base_link", and republishes the odometry message.
+"""
+
+
 import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import Imu, Image
