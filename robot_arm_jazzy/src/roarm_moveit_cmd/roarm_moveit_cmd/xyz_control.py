@@ -11,7 +11,6 @@ and executes joint-space trajectories through the MoveGroup action server.
 @author: vyacheslav1911x, wayneballard
 """
 
-
 #!/usr/bin/env python3
 
 import rclpy
@@ -24,12 +23,7 @@ from roarm_msgs.srv import MoveToXYZ
 
 from moveit_msgs.action import MoveGroup, ExecuteTrajectory
 from moveit_msgs.srv import GetPositionIK
-from moveit_msgs.msg import (
-    MotionPlanRequest,
-    Constraints,
-    JointConstraint,
-    RobotState,
-)
+from moveit_msgs.msg import (MotionPlanRequest, Constraints, JointConstraint, RobotState,)
 
 from control_msgs.action import GripperCommand
 
@@ -41,22 +35,11 @@ import threading
 import math
 import time
 
-
 class MoveToXYZServer(Node):
-
     def __init__(self):
-
         super().__init__('xyz_control')
 
-        # ============================================================
-        # Existing variables
-        # ============================================================
-
-        self.last_xyz = {
-            "x": 0.0,
-            "y": 0.0,
-            "z": 0.0
-        }
+        self.last_xyz = {"x": 0.0, "y": 0.0, "z": 0.0}
 
         self.x = None
         self.y = None
@@ -89,13 +72,7 @@ class MoveToXYZServer(Node):
             1
         )
 
-        self.subscriber_stop = self.create_subscription(
-            Bool,
-            "stop",
-            self.stop_callback,
-            1
-        )
-
+        self.subscriber_stop = self.create_subscription(Bool, "stop", self.stop_callback, 1)
 
         self.subscriber_joint_states = self.create_subscription(
             JointState,
@@ -104,21 +81,10 @@ class MoveToXYZServer(Node):
             10
         )
 
-        self.publisher_exec = self.create_publisher(
-            Bool,
-            "executing_xyz",
-            5
-        )
+        self.publisher_exec = self.create_publisher(Bool, "executing_xyz", 5)
 
-        self.create_timer(
-            0.5,
-            self.control_loop
-        )
-
-        self.create_timer(
-            0.5,
-            self.publisher_exec_timer
-        )
+        self.create_timer(0.5, self.control_loop)
+        self.create_timer(0.5, self.publisher_exec_timer)
 
         self.move_action_client = ActionClient(
             self,
@@ -127,15 +93,9 @@ class MoveToXYZServer(Node):
             callback_group=self.cb_group
         )
 
-        self.get_logger().info(
-            'Waiting for MoveGroup action server...'
-        )
-
+        self.get_logger().info('Waiting for MoveGroup action server...')
         self.move_action_client.wait_for_server()
-
-        self.get_logger().info(
-            'Connected to move_group'
-        )
+        self.get_logger().info('Connected to move_group')
 
         self.gripper_client = ActionClient(
             self,
@@ -144,22 +104,15 @@ class MoveToXYZServer(Node):
             callback_group=self.cb_group
         )
 
-        self.get_logger().info(
-            'Waiting for GripperCommand action server...'
-        )
-
+        self.get_logger().info('Waiting for GripperCommand action server...')
         self.gripper_client.wait_for_server()
-
-        self.get_logger().info(
-            'Connected to GripperCommand'
-        )
+        self.get_logger().info('Connected to GripperCommand')
 
         self.ik_client = self.create_client(
             GetPositionIK,
             'compute_ik',
             callback_group=self.cb_group
         )
-
 
         self.pick_srv = self.create_service(
             MoveToXYZ,
@@ -168,9 +121,7 @@ class MoveToXYZServer(Node):
             callback_group=self.cb_group
         )
 
-        self.get_logger().info(
-            'Service /pick_sequential ready'
-        )
+        self.get_logger().info('Service /pick_sequential ready')
 
     def object_coords_callback(self, msg: Point):
         self.x = msg.x - 0.05
@@ -184,11 +135,8 @@ class MoveToXYZServer(Node):
     def stop_callback(self, msg):
         self.full_stop = msg.data
 
-
     def joint_state_callback(self, msg: JointState):
-
         # Store the latest joint state.
-        #
         # Create a new JointState instead of directly keeping the
         # incoming message so that we have our own copy.
         arm_joint_names = {
@@ -204,7 +152,6 @@ class MoveToXYZServer(Node):
         filtered_state.header = msg.header
 
         for index, joint_name in enumerate(msg.name):
-
             if joint_name not in arm_joint_names:
                 continue
 
@@ -220,15 +167,13 @@ class MoveToXYZServer(Node):
             if index < len(msg.effort):
                 filtered_state.effort.append(msg.effort[index])
 
-
         self.current_joint_state = filtered_state
-
 
     def publisher_exec_timer(self):
         msg_exec = Bool()
         msg_exec.data = self.executing
         self.publisher_exec.publish(msg_exec)
-        
+
     def control_loop(self):
         if self.full_stop:
             self.counter += 1
@@ -237,16 +182,10 @@ class MoveToXYZServer(Node):
             self.counter = 0
 
         if self.counter > 3 and self.detected:
-            if (
-                self.executing is True
-                or self.x is None
-                or self.y is None
-                or self.z is None
-            ):
+            if (self.executing is True or self.x is None or self.y is None or self.z is None):
                 return
 
             self.executing = True
-
             req = MoveToXYZ.Request()
 
             if self.last_x is not None:
@@ -260,13 +199,10 @@ class MoveToXYZServer(Node):
                     return
 
                 if not self.detected:
-
                     self.x = self.last_x
                     self.y = self.last_y
                     self.z = self.last_z
-
                     self.executing = False
-
                     return
 
             req.x = self.x
@@ -278,16 +214,10 @@ class MoveToXYZServer(Node):
             self.last_z = self.z
 
             service_call_obj = (
-                self.create_client(
-                    MoveToXYZ,
-                    "pick_sequential"
-                ).call_async(req)
+                self.create_client(MoveToXYZ, "pick_sequential").call_async(req)
             )
 
-            service_call_obj.add_done_callback(
-                self.done_callback
-            )
-
+            service_call_obj.add_done_callback(self.done_callback)
         else:
             return
 
@@ -307,90 +237,53 @@ class MoveToXYZServer(Node):
     # =================================================================
 
     def close_gripper(self):
-
         goal = GripperCommand.Goal()
         goal.command.position = 3.14
         goal.command.max_effort = 0.0
 
         event = threading.Event()
-
         future = self.gripper_client.send_goal_async(goal)
-
-        future.add_done_callback(
-            lambda f: event.set()
-        )
-
+        future.add_done_callback(lambda f: event.set())
         event.wait()
 
         goal_handle = future.result()
 
         if not goal_handle.accepted:
-
-            self.get_logger().error(
-                'Gripper goal rejected'
-            )
-
+            self.get_logger().error('Gripper goal rejected')
             return False
 
         event = threading.Event()
-
         result_future = goal_handle.get_result_async()
-
-        result_future.add_done_callback(
-            lambda f: event.set()
-        )
-
+        result_future.add_done_callback(lambda f: event.set())
         event.wait()
 
-        self.get_logger().info(
-            'Gripper closed'
-        )
-
+        self.get_logger().info('Gripper closed')
         return True
 
-
     def open_gripper(self):
-
         goal = GripperCommand.Goal()
-
         goal.command.position = 1.5708
         goal.command.max_effort = 0.0
 
         event = threading.Event()
-
         future = self.gripper_client.send_goal_async(goal)
-
-        future.add_done_callback(
-            lambda f: event.set()
-        )
-
+        future.add_done_callback(lambda f: event.set())
         event.wait()
 
         goal_handle = future.result()
 
         if not goal_handle.accepted:
-
             return False
 
         event = threading.Event()
-
         result_future = goal_handle.get_result_async()
-
-        result_future.add_done_callback(
-            lambda f: event.set()
-        )
-
+        result_future.add_done_callback(lambda f: event.set())
         event.wait()
 
-        self.get_logger().info(
-            'Gripper opened'
-        )
-
+        self.get_logger().info('Gripper opened')
         return True
 
-
     def handle_pick_sequential(self, request, response):
-
         # ------------------------------------------------------------
         # Open gripper
         # ------------------------------------------------------------
@@ -401,31 +294,19 @@ class MoveToXYZServer(Node):
         obj_y = request.y
         obj_z = request.z
 
-        self.get_logger().info(
-            f'Sequential pick: '
-            f'x={obj_x}, '
-            f'y={obj_y}, '
-            f'z={obj_z}'
-        )
+        self.get_logger().info(f'Sequential pick: ' f'x={obj_x}, ' f'y={obj_y}, ' f'z={obj_z}')
 
         # ------------------------------------------------------------
         # Calculate base angle
         # ------------------------------------------------------------
 
-        base_angle = math.atan2(
-            obj_y,
-            obj_x
-        )
+        base_angle = math.atan2(obj_y, obj_x)
 
         # ------------------------------------------------------------
         # Horizontal distance
         # ------------------------------------------------------------
 
-        dist = math.sqrt(
-            obj_x * obj_x
-            +
-            obj_y * obj_y
-        )
+        dist = math.sqrt(obj_x * obj_x + obj_y * obj_y)
 
         # ------------------------------------------------------------
         # STEP 1
@@ -433,19 +314,8 @@ class MoveToXYZServer(Node):
         # ------------------------------------------------------------
 
         safe_dist = 0.06
-
-        safe_x = (
-            safe_dist
-            *
-            math.cos(base_angle)
-        )
-
-        safe_y = (
-            safe_dist
-            *
-            math.sin(base_angle)
-        )
-
+        safe_x = (safe_dist * math.cos(base_angle))
+        safe_y = (safe_dist * math.sin(base_angle))
         safe_z = 0.1
 
         self.get_logger().info(
@@ -454,28 +324,17 @@ class MoveToXYZServer(Node):
         )
 
         step1_req = MoveToXYZ.Request()
-
         step1_req.x = safe_x
         step1_req.y = safe_y
         step1_req.z = safe_z
 
         step1_resp = MoveToXYZ.Response()
-
-        self.handle_move_request(
-            step1_req,
-            step1_resp
-        )
-
+        self.handle_move_request(step1_req, step1_resp)
         time.sleep(0.4)
 
         if not step1_resp.success:
-
             response.success = False
-
-            response.message = (
-                'Step 1 failed: could not rotate'
-            )
-
+            response.message = ('Step 1 failed: could not rotate')
             return response
 
         # ------------------------------------------------------------
@@ -483,37 +342,23 @@ class MoveToXYZServer(Node):
         # Move to object
         # ------------------------------------------------------------
 
-        self.get_logger().info(
-            f'Step 2: Moving to target '
-            f'({obj_x}, {obj_y}, {obj_z})'
-        )
+        self.get_logger().info(f'Step 2: Moving to target ' f'({obj_x}, {obj_y}, {obj_z})')
 
         step2_req = MoveToXYZ.Request()
-
         step2_req.x = obj_x
         step2_req.y = obj_y
         step2_req.z = obj_z
 
         step2_resp = MoveToXYZ.Response()
-
-        self.handle_move_request(
-            step2_req,
-            step2_resp
-        )
+        self.handle_move_request(step2_req, step2_resp)
 
         # Close gripper after reaching object.
         self.close_gripper()
-
         time.sleep(1)
 
         if not step2_resp.success:
-
             response.success = False
-
-            response.message = (
-                'Step 2 failed: could not reach target'
-            )
-
+            response.message = ('Step 2 failed: could not reach target')
             return response
 
         response.success = True
@@ -523,31 +368,19 @@ class MoveToXYZServer(Node):
         # Move to trash drop
         # ------------------------------------------------------------
 
-        self.get_logger().info(
-            'Step 3: Moving to trash drop'
-        )
+        self.get_logger().info('Step 3: Moving to trash drop')
 
         step3_req = MoveToXYZ.Request()
-
         step3_req.x = -0.20
         step3_req.y = 0.0
         step3_req.z = 0.1
 
         step3_resp = MoveToXYZ.Response()
-
-        self.handle_move_request(
-            step3_req,
-            step3_resp
-        )
+        self.handle_move_request(step3_req, step3_resp)
 
         if not step3_resp.success:
-
             response.success = False
-
-            response.message = (
-                'Step 3 failed: could not drop'
-            )
-
+            response.message = ('Step 3 failed: could not drop')
             return response
 
         # ------------------------------------------------------------
@@ -555,7 +388,6 @@ class MoveToXYZServer(Node):
         # ------------------------------------------------------------
 
         self.open_gripper()
-
         time.sleep(0.5)
 
         # ------------------------------------------------------------
@@ -563,46 +395,27 @@ class MoveToXYZServer(Node):
         # Return to initial position
         # ------------------------------------------------------------
 
-        self.get_logger().info(
-            'Step 4: Moving to init'
-        )
+        self.get_logger().info('Step 4: Moving to init')
 
         step4_req = MoveToXYZ.Request()
-
         step4_req.x = 0.1
         step4_req.y = 0.0
         step4_req.z = 0.15
 
         step4_resp = MoveToXYZ.Response()
+        self.handle_move_request(step4_req, step4_resp)
 
-        self.handle_move_request(
-            step4_req,
-            step4_resp
-        )
-        
         if not step4_resp.success:
-
             response.success = False
-
-            response.message = (
-                'Step 4 failed: could not go to init'
-            )
-
+            response.message = ('Step 4 failed: could not go to init')
             return response
 
         self.close_gripper()
-
         response.success = True
-
-        response.message = (
-            'Pick and drop sequence completed'
-        )
-
+        response.message = ('Pick and drop sequence completed')
         return response
 
-
     def solve_ik(self, x, y, z):
-
         pitch_values = [
             90,
             85,
@@ -638,21 +451,12 @@ class MoveToXYZServer(Node):
             180
         ]
 
-        base_angle = math.atan2(
-            y,
-            x
-        )
+        base_angle = math.atan2(y, x)
 
         # Distance in horizontal plane.
-
-        dist = math.sqrt(
-            x * x
-            +
-            y * y
-        )
+        dist = math.sqrt(x * x + y * y)
 
         # The IK solver sees the arm in its own centered plane.
-
         link1_x = dist
         link1_y = 0.0
         link1_z = z
@@ -666,127 +470,60 @@ class MoveToXYZServer(Node):
             f'dist={dist:.4f}'
         )
 
-        # ============================================================
-        # CURRENT JOINT STATE
-        # ============================================================
 
         current_joint_state = self.current_joint_state
 
         if current_joint_state is None:
-
             self.get_logger().warn(
                 'Current /joint_states not available yet. '
                 'IK branch selection cannot use current position.'
             )
-
         else:
-
-            self.get_logger().info(
-                'Current joint state available for IK selection.'
-            )
+            self.get_logger().info('Current joint state available for IK selection.')
 
         def angular_distance(a, b):
-
             return abs(
-                math.atan2(
-                    math.sin(a - b),
-                    math.cos(a - b)
-                )
+                math.atan2(math.sin(a - b), math.cos(a - b))
             )
-
 
         def solution_distance(solution_joint_state):
-
             if current_joint_state is None:
-
                 return float("inf")
 
-            current_names = list(
-                current_joint_state.name
-            )
+            current_names = list(current_joint_state.name)
+            current_positions = list(current_joint_state.position)
+            solution_names = list(solution_joint_state.name)
+            solution_positions = list(solution_joint_state.position)
 
-            current_positions = list(
-                current_joint_state.position
-            )
-
-            solution_names = list(
-                solution_joint_state.name
-            )
-
-            solution_positions = list(
-                solution_joint_state.position
-            )
-
-            current_map = dict(
-                zip(
-                    current_names,
-                    current_positions
-                )
-            )
-
-            solution_map = dict(
-                zip(
-                    solution_names,
-                    solution_positions
-                )
-            )
+            current_map = dict(zip(current_names, current_positions))
+            solution_map = dict(zip(solution_names, solution_positions))
 
             total_distance = 0.0
 
             for joint_name, solution_position in solution_map.items():
-
                 if joint_name not in current_map:
-
                     continue
 
-                current_position = current_map[
-                    joint_name
-                ]
+                current_position = current_map[joint_name]
+                difference = angular_distance(solution_position, current_position)
+                total_distance += (difference * difference)
 
-                difference = angular_distance(
-                    solution_position,
-                    current_position
-                )
+            return math.sqrt(total_distance)
 
-                total_distance += (
-                    difference * difference
-                )
-
-            return math.sqrt(
-                total_distance
-            )
-            
         valid_solutions = []
-
         last_result = None
 
         for pdeg in pitch_values:
-
-            pitch = math.radians(
-                pdeg
-            )
-
-            qw = math.cos(
-                pitch / 2
-            )
-
+            pitch = math.radians(pdeg)
+            qw = math.cos(pitch / 2)
             qx = 0.0
-
-            qy = math.sin(
-                pitch / 2
-            )
-
+            qy = math.sin(pitch / 2)
             qz = 0.0
 
             ik_request = GetPositionIK.Request()
-
             ik_request.ik_request.group_name = 'hand'
-
             ik_request.ik_request.pose_stamped = PoseStamped()
-
-            ik_request.ik_request.pose_stamped.header.frame_id = (
-                'world'
-            )
+            ik_request.ik_request.pose_stamped.header.frame_id = ('world')
 
             ik_request.ik_request.pose_stamped.pose.position = Point(
                 x=link1_x,
@@ -795,100 +532,48 @@ class MoveToXYZServer(Node):
             )
 
             ik_request.ik_request.pose_stamped.pose.orientation = (
-                Quaternion(
-                    x=qx,
-                    y=qy,
-                    z=qz,
-                    w=qw
-                )
+                Quaternion(x=qx, y=qy, z=qz, w=qw)
             )
 
             ik_request.ik_request.avoid_collisions = True
 
             if current_joint_state is not None:
-
                 robot_state = RobotState()
+                robot_state.joint_state = (current_joint_state)
+                ik_request.ik_request.robot_state = (robot_state)
 
-                robot_state.joint_state = (
-                    current_joint_state
-                )
-
-                ik_request.ik_request.robot_state = (
-                    robot_state
-                )
-
-            self.get_logger().info(
-                f'Trying IK pitch={pdeg}°'
-            )
+            self.get_logger().info(f'Trying IK pitch={pdeg}°')
 
             event = threading.Event()
-
-            future = self.ik_client.call_async(
-                ik_request
-            )
-
-            future.add_done_callback(
-                lambda f: event.set()
-            )
-
+            future = self.ik_client.call_async(ik_request)
+            future.add_done_callback(lambda f: event.set())
             event.wait()
 
             try:
-
                 result = future.result()
-
             except Exception as e:
-
-                self.get_logger().error(
-                    f'IK service exception at '
-                    f'pitch={pdeg}°: {e}'
-                )
-
+                self.get_logger().error(f'IK service exception at ' f'pitch={pdeg}°: {e}')
                 continue
 
             last_result = result
 
             if result.error_code.val != 1:
-
-                self.get_logger().warn(
-                    f'FAILED: pitch={pdeg}°'
-                )
-
+                self.get_logger().warn(f'FAILED: pitch={pdeg}°')
                 continue
 
-            names = list(
-                result.solution.joint_state.name
-            )
-
-            positions = list(
-                result.solution.joint_state.position
-            )
-
+            names = list(result.solution.joint_state.name)
+            positions = list(result.solution.joint_state.position)
 
             try:
-
-                base_idx = names.index(
-                    'base_link_to_link1'
-                )
-
+                base_idx = names.index('base_link_to_link1')
             except ValueError:
-
-                self.get_logger().error(
-                    "IK solution does not contain "
-                    "'base_link_to_link1'"
-                )
-
+                self.get_logger().error("IK solution does not contain " "'base_link_to_link1'")
                 continue
 
             positions[base_idx] = base_angle
+            result.solution.joint_state.position = (positions)
 
-            result.solution.joint_state.position = (
-                positions
-            )
-
-            distance = solution_distance(
-                result.solution.joint_state
-            )
+            distance = solution_distance(result.solution.joint_state)
 
             self.get_logger().info(
                 f'IK SUCCESS: '
@@ -897,312 +582,140 @@ class MoveToXYZServer(Node):
                 f'joint_distance={distance:.5f}'
             )
 
-
-            valid_solutions.append(
-                (
-                    distance,
-                    pdeg,
-                    result
-                )
-            )
-
+            valid_solutions.append((distance, pdeg, result))
 
         if not valid_solutions:
-
             self.get_logger().error(
                 f'No valid IK solution found for '
                 f'({x:.4f}, {y:.4f}, {z:.4f})'
             )
-
             return last_result
 
-
         if current_joint_state is not None:
-
             # Smallest joint movement wins.
-
-            valid_solutions.sort(
-                key=lambda item: item[0]
-            )
-
+            valid_solutions.sort(key=lambda item: item[0])
         else:
-
             # If we don't have joint state yet, preserve the
             # original behavior: first successful solution.
-
             valid_solutions.sort(
-                key=lambda item: pitch_values.index(
-                    item[1]
-                )
+                key=lambda item: pitch_values.index(item[1])
             )
 
         best_distance = valid_solutions[0][0]
         best_pitch = valid_solutions[0][1]
         best_result = valid_solutions[0][2]
 
-
-        self.get_logger().info(
-            '================================================'
-        )
-
+        self.get_logger().info('================================================')
         self.get_logger().info(
             f'SELECTED IK SOLUTION: '
             f'pitch={best_pitch}° '
             f'joint_distance={best_distance:.5f}'
         )
+        self.get_logger().info('Selected joints:')
 
-        self.get_logger().info(
-            'Selected joints:'
-        )
+        selected_names = list(best_result.solution.joint_state.name)
+        selected_positions = list(best_result.solution.joint_state.position)
 
-        selected_names = list(
-            best_result.solution.joint_state.name
-        )
+        for joint_name, joint_position in zip(selected_names, selected_positions):
+            self.get_logger().info(f'  {joint_name}: ' f'{joint_position:.5f}')
 
-        selected_positions = list(
-            best_result.solution.joint_state.position
-        )
-
-        for joint_name, joint_position in zip(
-            selected_names,
-            selected_positions
-        ):
-
-            self.get_logger().info(
-                f'  {joint_name}: '
-                f'{joint_position:.5f}'
-            )
-
-        self.get_logger().info(
-            '================================================'
-        )
-
+        self.get_logger().info('================================================')
         return best_result
 
-    # =================================================================
-    # MOVE REQUEST
-    # =================================================================
+    def handle_move_request(self, request, response):
+        self.get_logger().info(f'Received: ' f'x={request.x}, ' f'y={request.y}, ' f'z={request.z}')
 
-    def handle_move_request(
-        self,
-        request,
-        response
-    ):
-
-        self.get_logger().info(
-            f'Received: '
-            f'x={request.x}, '
-            f'y={request.y}, '
-            f'z={request.z}'
-        )
-
-
-        ik_result = self.solve_ik(
-            request.x,
-            request.y,
-            request.z
-        )
+        ik_result = self.solve_ik(request.x, request.y, request.z)
 
         if ik_result is None:
-
             response.success = False
-
-            response.message = (
-                'IK returned no result'
-            )
-
-            self.get_logger().error(
-                response.message
-            )
-
+            response.message = ('IK returned no result')
+            self.get_logger().error(response.message)
             return response
 
         if ik_result.error_code.val != 1:
-
             response.success = False
-
-            response.message = (
-                f'IK failed with error code: '
-                f'{ik_result.error_code.val}'
-            )
-
-            self.get_logger().error(
-                response.message
-            )
-
+            response.message = (f'IK failed with error code: ' f'{ik_result.error_code.val}')
+            self.get_logger().error(response.message)
             return response
 
-        joint_names = (
-            ik_result.solution.joint_state.name
-        )
+        joint_names = (ik_result.solution.joint_state.name)
+        joint_positions = (ik_result.solution.joint_state.position)
 
-        joint_positions = (
-            ik_result.solution.joint_state.position
-        )
-
-        self.get_logger().info(
-            f'IK solution: '
-            f'{list(zip(joint_names, joint_positions))}'
-        )
+        self.get_logger().info(f'IK solution: ' f'{list(zip(joint_names, joint_positions))}')
 
         goal = MoveGroup.Goal()
-
         goal.request = MotionPlanRequest()
-
         goal.request.group_name = 'hand'
-
         goal.request.num_planning_attempts = 5
-
         goal.request.allowed_planning_time = 5.0
-
         goal.request.max_velocity_scaling_factor = 1.0
-
         goal.request.max_acceleration_scaling_factor = 1.0
 
         constraints = Constraints()
 
-        for name, position in zip(
-            joint_names,
-            joint_positions
-        ):
-
+        for name, position in zip(joint_names, joint_positions):
             # Keep original behavior:
             # gripper joint is not included in MoveGroup constraints.
-
             if name == 'link5_to_gripper_link':
-
                 continue
 
             jc = JointConstraint()
-
             jc.joint_name = name
-
             jc.position = position
-
             jc.tolerance_above = 0.01
-
             jc.tolerance_below = 0.01
-
             jc.weight = 1.0
+            constraints.joint_constraints.append(jc)
 
-            constraints.joint_constraints.append(
-                jc
-            )
-
-        goal.request.goal_constraints.append(
-            constraints
-        )
-
-
+        goal.request.goal_constraints.append(constraints)
         goal.planning_options.plan_only = False
-
         goal.planning_options.replan = True
-
         goal.planning_options.replan_attempts = 3
 
-
         event = threading.Event()
-
-        future = self.move_action_client.send_goal_async(
-            goal
-        )
-
-        future.add_done_callback(
-            lambda f: event.set()
-        )
-
+        future = self.move_action_client.send_goal_async(goal)
+        future.add_done_callback(lambda f: event.set())
         event.wait()
 
         goal_handle = future.result()
 
         if not goal_handle.accepted:
-
             response.success = False
-
-            response.message = (
-                'Goal rejected by move_group'
-            )
-
-            self.get_logger().error(
-                response.message
-            )
-
+            response.message = ('Goal rejected by move_group')
+            self.get_logger().error(response.message)
             return response
 
-        self.get_logger().info(
-            'Goal accepted, executing...'
-        )
-
+        self.get_logger().info('Goal accepted, executing...')
 
         event = threading.Event()
-
-        result_future = (
-            goal_handle.get_result_async()
-        )
-
-        result_future.add_done_callback(
-            lambda f: event.set()
-        )
-
+        result_future = (goal_handle.get_result_async())
+        result_future.add_done_callback(lambda f: event.set())
         event.wait()
 
-        result = (
-            result_future.result().result
-        )
+        result = (result_future.result().result)
 
         if result.error_code.val == 1:
-
             response.success = True
-
-            response.message = (
-                f'Moved to '
-                f'({request.x}, '
-                f'{request.y}, '
-                f'{request.z})'
-            )
-
-            self.get_logger().info(
-                response.message
-            )
-
+            response.message = (f'Moved to ' f'({request.x}, ' f'{request.y}, ' f'{request.z})')
+            self.get_logger().info(response.message)
         else:
-
             response.success = False
-
-            response.message = (
-                f'Planning failed with error code: '
-                f'{result.error_code.val}'
-            )
-
-            self.get_logger().error(
-                response.message
-            )
+            response.message = (f'Planning failed with error code: ' f'{result.error_code.val}')
+            self.get_logger().error(response.message)
 
         return response
 
-
 def main(args=None):
-
-    rclpy.init(
-        args=args
-    )
+    rclpy.init(args=args)
 
     node = MoveToXYZServer()
-
     executor = MultiThreadedExecutor()
-
-    executor.add_node(
-        node
-    )
-
+    executor.add_node(node)
     executor.spin()
 
     node.destroy_node()
-
     rclpy.shutdown()
 
-
-
 if __name__ == '__main__':
-
     main()
