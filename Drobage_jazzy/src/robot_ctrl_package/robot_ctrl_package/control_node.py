@@ -6,6 +6,8 @@ logic, and a state machine for robot movement, stopping, and exploration.
 
 Subscribes to perception and manipulation status topics and publishes
 velocity commands, navigation control signals, and detection status.
+
+@author: wayneballard
 """
 
 
@@ -327,50 +329,5 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
