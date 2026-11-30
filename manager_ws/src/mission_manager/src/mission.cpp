@@ -1,6 +1,5 @@
 /**
- * @file mission_manager.cpp
- * @brief ROS 2 mission manager for autonomous mobile robot exploration.
+ * ROS 2 mission manager for autonomous mobile robot exploration.
 
  * Implements frontier-based exploration using BFS, map traversability
  * analysis, and Nav2 navigation goals.
@@ -8,6 +7,7 @@
  * Handles failed and visited goals, unknown-area exploration, navigation
  * interruption, and controlled rotation recovery when no valid goals
  * are available.
+ * @author: wayneballard
  */
 
 
