@@ -1,3 +1,12 @@
+"""
+ROS 2 node for interfacing with the BNO08X IMU sensor.
+
+Reads accelerometer, gyroscope, magnetometer, and orientation data
+over I2C and publishes IMU measurements and magnetic field data
+to ROS 2 topics.
+"""
+
+
 import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import Imu, MagneticField
