@@ -1,3 +1,15 @@
+"""
+ROS 2 node for processing object detections and depth data.
+
+Calculates object distance and 3D coordinates using depth measurements,
+tracks forward distance and lateral error using Kalman filters, and
+publishes detection, position, and measurement recovery information.
+
+Subscribes to camera images, depth frames, detections, and execution status.
+Publishes object coordinates, forward distance, lateral error, and detection status.
+"""
+
+
 import cv2
 import rclpy 
 import numpy as np
