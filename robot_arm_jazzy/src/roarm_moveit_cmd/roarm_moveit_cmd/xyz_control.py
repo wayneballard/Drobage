@@ -1,3 +1,15 @@
+"""
+ROS 2 node for controlling a RoArm M3 robotic arm.
+
+Handles object detection coordinates, sequential pick-and-drop
+operations, gripper control, and motion planning through MoveIt.
+
+Computes inverse kinematics using multiple end-effector orientations,
+selects the valid solution closest to the current joint configuration,
+and executes joint-space trajectories through the MoveGroup action server.
+"""
+
+
 #!/usr/bin/env python3
 
 import rclpy
