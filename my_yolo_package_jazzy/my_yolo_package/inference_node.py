@@ -1,3 +1,13 @@
+"""
+ROS 2 node for real-time object detection and tracking.
+
+Uses YOLO for initial object detection and NanoTrack for continuous
+tracking, with periodic YOLO re-detection when tracking is active.
+
+Publishes annotated camera images, 2D object detections, depth frames,
+and garbage detection status.
+"""
+
 from ultralytics import YOLO
 import rclpy
 import threading
