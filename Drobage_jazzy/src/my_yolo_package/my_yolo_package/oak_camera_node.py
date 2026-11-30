@@ -125,12 +125,6 @@ class OakCameraNode(Node):
         self.caminfo_timer = self.create_timer(timer_period, self.publish_caminfo)
 
         self.recording = True
-#        self.fourcc = cv2.VideoWriter_fourcc(*"mp4v")
-#        self.out = cv2.VideoWriter(f"/home/wb/Desktop/output_{self.get_clock().now()}.mp4", self.fourcc, 20.0, (640, 480))
-#        signal.signal(signal.SIGTERM, self.cleanup)
-#        signal.signal(signal.SIGINT, self.cleanup) 
-#
-#        atexit.register(self.cleanup)
 
 
     def time_callback(self):
@@ -197,18 +191,6 @@ class OakCameraNode(Node):
     def publish_caminfo(self):
         self.publisher_caminfo.publish(self.cam_info) 
 
-
-#    def cleanup(self,signum,frame):
-#####
-#        try:
-#            if hasattr(self, "out") and self.out is not None:
-#                self.out.release()
-#                self.out = None
-#                self.recording = False
-#        except Exception as e:
-#            print(e)
-
-###
         if hasattr(self, 'device'):
             self.device.close()
             self.get_logger().info("OAK-D device closed.")
