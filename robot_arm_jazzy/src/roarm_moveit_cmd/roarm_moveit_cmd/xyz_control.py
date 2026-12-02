@@ -219,9 +219,6 @@ class MoveToXYZServer(Node):
         else:
             return
 
-    # =================================================================
-    # SERVICE CALLBACK
-    # =================================================================
 
     def done_callback(self, service_call_obj):
         try:
@@ -230,9 +227,7 @@ class MoveToXYZServer(Node):
             self.get_logger().error(f"{e}")
         self.executing = False
 
-    # =================================================================
-    # GRIPPER
-    # =================================================================
+
 
     def close_gripper(self):
         goal = GripperCommand.Goal()
@@ -282,10 +277,6 @@ class MoveToXYZServer(Node):
         return True
 
     def handle_pick_sequential(self, request, response):
-        # ------------------------------------------------------------
-        # Open gripper
-        # ------------------------------------------------------------
-
         self.open_gripper()
 
         obj_x = request.x
@@ -294,15 +285,9 @@ class MoveToXYZServer(Node):
 
         self.get_logger().info(f'Sequential pick: ' f'x={obj_x}, ' f'y={obj_y}, ' f'z={obj_z}')
 
-        # ------------------------------------------------------------
-        # Calculate base angle
-        # ------------------------------------------------------------
+    
 
         base_angle = math.atan2(obj_y, obj_x)
-
-        # ------------------------------------------------------------
-        # Horizontal distance
-        # ------------------------------------------------------------
 
         dist = math.sqrt(obj_x * obj_x + obj_y * obj_y)
 
