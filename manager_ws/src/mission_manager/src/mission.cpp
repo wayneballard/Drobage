@@ -588,12 +588,7 @@ private:
                 continue;
             }
 
-            /*
-             * IMPORTANT:
-             *
-             * Exclude the whole area around every successfully
-             * visited goal.
-             */
+
             if ( IsNearGoalList( candidate.x, candidate.y, visited_goals_, visited_goal_exclusion_radius_ ) )
             {
                 continue;
@@ -1154,8 +1149,6 @@ private:
         }
 
         /*
-         * NOTHING LEFT:
-         *
          * Start indefinite controlled rotation.
          */
         RCLCPP_WARN( get_logger(), "No unused BFS goal and no unused " "unknown-area goal. " "Entering indefinite controlled rotation." );
