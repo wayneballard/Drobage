@@ -11,8 +11,6 @@ and executes joint-space trajectories through the MoveGroup action server.
 @author: vyacheslav1911x, wayneballard
 """
 
-#!/usr/bin/env python3
-
 import rclpy
 from rclpy.node import Node
 from rclpy.action import ActionClient
